@@ -1,0 +1,2334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Exercise Library</title>
+  <style>
+    /* ── Reset ─────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    button { font: inherit; cursor: pointer; border: none; background: none; }
+    img { display: block; max-width: 100%; }
+    input { font: inherit; }
+    ol, ul { list-style: none; }
+    summary { list-style: none; cursor: pointer; }
+    summary::-webkit-details-marker { display: none; }
+
+    /* ── Design Tokens ──────────────────────────────── */
+    :root {
+      --bg-base:        #f4f4f5;
+      --bg-surface:     #ffffff;
+      --bg-elevated:    #f0f0f1;
+      --bg-input:       #f4f4f5;
+      --border:         #e4e4e7;
+      --border-hover:   #c4c4c7;
+      --accent:         #ff4f00;
+      --accent-muted:   rgba(255, 79, 0, 0.08);
+      --text-primary:   #111111;
+      --text-secondary: #71717a;
+      --text-tertiary:  #a1a1aa;
+      --radius-sm:      6px;
+      --radius-md:      10px;
+      --radius-lg:      14px;
+      --radius-xl:      18px;
+      --sidebar-w:      260px;
+    }
+
+    /* ── Base ───────────────────────────────────────── */
+    html, body { height: 100%; }
+    body {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Scrollbar ──────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #a1a1aa; }
+
+    /* ── App Shell ──────────────────────────────────── */
+    .app-shell {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) 1fr;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* ── Sidebar ────────────────────────────────────── */
+    .sidebar {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .sidebar-header {
+      padding: 20px 16px 16px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--bg-surface);
+      z-index: 1;
+    }
+
+    .sidebar-logo {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text-primary);
+    }
+
+    .sidebar-logo span {
+      color: var(--accent);
+    }
+
+    .sidebar-body {
+      padding: 12px 12px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* ── Search ─────────────────────────────────────── */
+    .search-wrapper {
+      position: relative;
+      margin-bottom: 8px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-tertiary);
+      pointer-events: none;
+      width: 14px;
+      height: 14px;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 8px 32px 8px 32px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .search-box::placeholder { color: var(--text-tertiary); }
+    .search-box:focus { border-color: var(--accent); }
+
+    .search-clear {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-tertiary);
+      font-size: 16px;
+      line-height: 1;
+      display: none;
+      padding: 2px 4px;
+    }
+
+    .search-clear:hover { color: var(--text-primary); }
+    .search-clear.visible { display: block; }
+
+    /* ── Filter Sections ────────────────────────────── */
+    .filter-section {
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .filter-summary {
+      display: flex;
+      align-items: center;
+      padding: 8px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+
+    .filter-options {
+      padding: 4px 2px 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .filter-show-more {
+      font-size: 11px;
+      color: var(--text-secondary);
+      padding: 3px 6px;
+      border-radius: 20px;
+      border: 1px dashed var(--border-hover);
+      transition: all 0.1s;
+    }
+
+    .filter-show-more:hover {
+      color: var(--text-primary);
+      border-color: var(--text-secondary);
+    }
+
+    /* ── Chips ──────────────────────────────────────── */
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      transition: all 0.1s;
+      white-space: nowrap;
+      text-transform: capitalize;
+    }
+
+    .chip:hover {
+      border-color: var(--border-hover);
+      color: var(--text-primary);
+    }
+
+    .chip.active {
+      background: var(--accent-muted);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ── Main Content ───────────────────────────────── */
+    .main-content {
+      overflow-y: auto;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Results Bar ────────────────────────────────── */
+    .results-bar {
+      padding: 14px 20px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      background: var(--bg-base);
+      z-index: 2;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .results-count {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-right: auto;
+    }
+
+    .active-filters {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .active-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px 3px 10px;
+      background: var(--accent-muted);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: capitalize;
+    }
+
+    .active-badge-remove {
+      font-size: 13px;
+      line-height: 1;
+      color: var(--accent);
+      opacity: 0.7;
+      transition: opacity 0.1s;
+    }
+
+    .active-badge-remove:hover { opacity: 1; }
+
+    .clear-all {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .clear-all:hover { color: var(--text-primary); }
+
+    /* ── Exercise Grid ──────────────────────────────── */
+    .grid-wrapper {
+      padding: 16px 20px 32px;
+      flex: 1;
+    }
+
+    .exercise-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 14px;
+    }
+
+    /* ── Skeleton ───────────────────────────────────── */
+    .skeleton-card {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    .skeleton-media {
+      aspect-ratio: 3/4;
+      background: var(--bg-elevated);
+    }
+
+    .skeleton-body { padding: 10px 12px 12px; }
+
+    .skeleton-line {
+      height: 10px;
+      border-radius: 5px;
+      background: var(--bg-elevated);
+      margin-bottom: 7px;
+    }
+
+    .skeleton-line.short { width: 60%; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* ── Exercise Card ──────────────────────────────── */
+    .exercise-card {
+      background: var(--bg-surface);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .exercise-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    }
+
+    .card-media {
+      aspect-ratio: 3/4;
+      background: var(--bg-elevated);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .card-thumb,
+    .card-gif {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: opacity 0.2s;
+    }
+
+    .card-gif { opacity: 0; }
+    .exercise-card:hover .card-thumb { opacity: 0; }
+    .exercise-card:hover .card-gif { opacity: 1; }
+
+    .card-body {
+      padding: 9px 11px 11px;
+    }
+
+    .card-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--text-primary);
+      margin-bottom: 5px;
+      text-transform: capitalize;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .tag {
+      font-size: 10px;
+      font-weight: 500;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: capitalize;
+      letter-spacing: 0.01em;
+    }
+
+    .tag-cat  { background: rgba(59, 130, 246, 0.12); color: #60a5fa; }
+    .tag-equip { background: rgba(34, 197, 94, 0.10); color: #4ade80; }
+
+    /* ── Load Sentinel ──────────────────────────────── */
+    .load-sentinel {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .load-spinner {
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+
+    .load-spinner.visible { display: block; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* ── Empty State ────────────────────────────────── */
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--text-secondary);
+    }
+
+    .empty-state p:first-child {
+      font-size: 32px;
+      margin-bottom: 8px;
+    }
+
+    /* ── Modal ──────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      padding: 16px;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      width: min(660px, 100%);
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+      transform: translateY(10px) scale(0.98);
+      transition: transform 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-overlay.open .modal-panel {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 18px 18px 0;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.3;
+      text-transform: capitalize;
+    }
+
+    .modal-close {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.1s;
+      margin-top: 2px;
+    }
+
+    .modal-close:hover {
+      background: var(--accent-muted);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .modal-media {
+      padding: 14px 18px 0;
+    }
+
+    .modal-gif {
+      width: 100%;
+      max-height: 320px;
+      object-fit: contain;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+    }
+
+    .modal-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 14px 18px 0;
+    }
+
+    .meta-chip {
+      display: inline-flex;
+      flex-direction: column;
+      padding: 6px 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      gap: 1px;
+    }
+
+    .meta-chip-label {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-tertiary);
+    }
+
+    .meta-chip-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-transform: capitalize;
+    }
+
+    .modal-muscles {
+      padding: 14px 18px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-muscles-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-tertiary);
+      margin-bottom: 10px;
+    }
+
+    .muscles-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .muscles-group {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .muscles-group-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-tertiary);
+      margin-bottom: 7px;
+    }
+
+    .muscle-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .muscle-tag {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 5px;
+      text-transform: capitalize;
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .muscle-tag.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    .modal-instructions {
+      padding: 0 18px 22px;
+    }
+
+    .modal-instructions-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-tertiary);
+      padding: 14px 0 0;
+      display: block;
+    }
+
+    .lang-tabs {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border);
+      margin: 10px 0 14px;
+    }
+
+    .lang-tab {
+      font-size: 13px;
+      font-weight: 500;
+      padding: 8px 24px;
+      border: none;
+      background: none;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      position: relative;
+      transition: color 0.15s;
+      letter-spacing: 0.01em;
+    }
+
+    .lang-tab:hover { color: var(--text-secondary); }
+
+    .lang-tab.active { color: var(--text-primary); font-weight: 600; }
+
+    .lang-tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 2px 2px 0 0;
+    }
+
+    .instructions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      counter-reset: steps;
+    }
+
+    .instruction-step {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      counter-increment: steps;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+
+    .step-text {
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    /* ── Responsive ─────────────────────────────────── */
+    @media (max-width: 768px) {
+      /* Layout */
+      .app-shell {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        height: 100dvh;
+      }
+
+      /* Sidebar → top panel */
+      .sidebar {
+        height: auto;
+        max-height: 45vh;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        overflow-y: auto;
+      }
+
+      .sidebar-header {
+        padding: 14px 14px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .sidebar-body {
+        padding: 10px 12px 16px;
+        gap: 10px;
+      }
+
+      .search-wrapper { margin-bottom: 4px; }
+
+      .filter-section { width: 100%; }
+
+      .filter-options {
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+      }
+      .filter-options::-webkit-scrollbar { display: none; }
+
+      /* Main */
+      .main-content { height: auto; flex: 1; overflow-y: auto; }
+
+      .results-bar { padding: 10px 14px 8px; }
+
+      .grid-wrapper { padding: 12px 12px 28px; }
+
+      .exercise-grid {
+        grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+        gap: 10px;
+      }
+
+      /* Modal → bottom sheet */
+      .modal-overlay {
+        align-items: flex-end;
+        padding: 0;
+      }
+
+      .modal-panel {
+        width: 100%;
+        max-height: 92dvh;
+        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+        border-bottom: none;
+      }
+
+      .modal-gif { max-height: 240px; }
+
+      /* Muscles grid → single col on small */
+      .muscles-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 480px) {
+      .exercise-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+
+      .grid-wrapper { padding: 10px 10px 24px; }
+
+      .modal-panel { max-height: 95dvh; }
+
+      .modal-header { padding: 16px 16px 0; }
+      .modal-media  { padding: 12px 16px 0; }
+      .modal-meta   { padding: 12px 16px 0; }
+      .modal-muscles      { padding: 12px 16px 14px; }
+      .modal-instructions { padding: 0 16px 20px; }
+
+      .lang-tab { padding: 8px 18px; }
+
+      .card-name { font-size: 11.5px; }
+    }
+    /* ── DB Setup Button ─────────────────────────────── */
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .db-setup-btn {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--bg-elevated);
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+      white-space: nowrap;
+    }
+
+    .db-setup-btn svg { width: 13px; height: 13px; flex-shrink: 0; }
+    .db-setup-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-muted); }
+
+    /* ── DB Setup Overlay ────────────────────────────── */
+    .db-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      padding: 16px;
+    }
+
+    .db-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .db-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      width: min(700px, 100%);
+      max-height: calc(100vh - 40px);
+      overflow-y: auto;
+      transform: translateY(10px) scale(0.98);
+      transition: transform 0.2s ease;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .db-overlay.open .db-panel {
+      transform: translateY(0) scale(1);
+    }
+
+    .db-panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 20px 20px 0;
+    }
+
+    .db-panel-title {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .db-panel-subtitle {
+      color: var(--text-secondary);
+      font-size: 13px;
+      margin-top: 3px;
+    }
+
+    .db-panel-close {
+      color: var(--text-tertiary);
+      font-size: 18px;
+      line-height: 1;
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      flex-shrink: 0;
+    }
+
+    .db-panel-close:hover { color: var(--text-primary); }
+
+    /* ── DB Tabs ─────────────────────────────────────── */
+    .db-tabs {
+      display: flex;
+      gap: 2px;
+      padding: 14px 20px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .db-tab {
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color 0.15s;
+    }
+
+    .db-tab:hover { color: var(--text-primary); }
+    .db-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    /* ── DB Steps ────────────────────────────────────── */
+    .db-steps-wrap {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .db-step {
+      display: flex;
+      gap: 14px;
+    }
+
+    .db-step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .db-step-body { flex: 1; min-width: 0; }
+
+    .db-step-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .db-step-desc {
+      color: var(--text-secondary);
+      font-size: 13px;
+      margin-bottom: 10px;
+      line-height: 1.6;
+    }
+
+    .db-step-desc code {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0 4px;
+      font-size: 12px;
+      font-family: 'SF Mono', 'Fira Mono', 'Menlo', monospace;
+    }
+
+    /* ── Code Block ──────────────────────────────────── */
+    .code-block {
+      position: relative;
+      background: #1a1a1a;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .code-pre {
+      color: #e4e4e7;
+      font-family: 'SF Mono', 'Fira Mono', 'Menlo', 'Consolas', monospace;
+      font-size: 12px;
+      line-height: 1.7;
+      padding: 14px 16px;
+      overflow-x: auto;
+      white-space: pre;
+      margin: 0;
+    }
+
+    .media-layout-block .code-pre { padding-top: 12px; padding-bottom: 12px; }
+
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(255,255,255,0.1);
+      color: #a1a1aa;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: var(--radius-sm);
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+      z-index: 1;
+    }
+
+    .copy-btn:hover { background: rgba(255,255,255,0.18); color: #fff; }
+    .copy-btn.copied { color: #4ade80; border-color: #4ade80; }
+
+    /* ── Generate Button ─────────────────────────────── */
+    .generate-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      background: var(--accent);
+      color: #fff;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 600;
+      transition: opacity 0.15s;
+    }
+
+    .generate-btn:hover { opacity: 0.88; }
+    .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .generate-status {
+      margin-left: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      vertical-align: middle;
+    }
+
+
+    /* ── Gimmy Chat ─────────────────────────────────── */
+    .gimmy-fab {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(255,79,0,0.35);
+      transition: transform 0.2s, box-shadow 0.2s;
+      z-index: 300;
+    }
+    .gimmy-fab:hover { transform: scale(1.08); box-shadow: 0 6px 22px rgba(255,79,0,0.45); }
+    .gimmy-fab svg { width: 22px; height: 22px; }
+    .gimmy-panel {
+      position: fixed;
+      bottom: 88px;
+      right: 24px;
+      width: 360px;
+      max-height: 520px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.12);
+      z-index: 300;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(12px) scale(0.97);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .gimmy-panel.open {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    .gimmy-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .gimmy-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .gimmy-avatar svg { width: 16px; height: 16px; color: #fff; }
+    .gimmy-name { display: flex; flex-direction: column; }
+    .gimmy-title { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+    .gimmy-subtitle { font-size: 11px; color: var(--text-secondary); }
+    .gimmy-header-close {
+      margin-left: auto;
+      color: var(--text-tertiary);
+      padding: 4px;
+      border-radius: var(--radius-sm);
+      line-height: 1;
+      font-size: 16px;
+    }
+    .gimmy-header-close:hover { color: var(--text-primary); }
+    .gimmy-log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+    .gimmy-log::-webkit-scrollbar { width: 4px; }
+    .gimmy-log::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .gmsg {
+      max-width: 85%;
+      padding: 9px 13px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .gmsg-user {
+      align-self: flex-end;
+      background: var(--accent);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+    .gmsg-agent {
+      align-self: flex-start;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .gmsg-tool {
+      align-self: flex-start;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--accent-muted);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 10px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .gmsg-tool::before {
+      content: '';
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    .gmsg-error {
+      align-self: flex-start;
+      background: #fff0f3;
+      border: 1px solid #f5c2cc;
+      color: #c0394b;
+      font-size: 12px;
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+    .gmsg-sys {
+      align-self: center;
+      font-size: 11px;
+      color: var(--text-tertiary);
+      background: var(--bg-elevated);
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+    .gimmy-form {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .gimmy-input {
+      flex: 1;
+      padding: 9px 13px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .gimmy-input:focus { border-color: var(--accent); background: var(--bg-surface); }
+    .gimmy-input::placeholder { color: var(--text-tertiary); }
+    .gimmy-send {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: opacity 0.15s;
+    }
+    .gimmy-send:hover { opacity: 0.88; }
+    .gimmy-send:disabled { opacity: 0.4; cursor: not-allowed; }
+    .gimmy-send svg { width: 15px; height: 15px; }
+    @media (max-width: 640px) {
+      .gimmy-panel {
+        right: 0; left: 0; bottom: 0;
+        width: 100%;
+        max-height: 70dvh;
+        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+        border-bottom: none;
+      }
+      .gimmy-fab { bottom: 20px; right: 20px; }
+    }
+
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">GMY<span> Exercise</span></div>
+      <a class="db-setup-btn" href="setup.html" target="_blank" title="Database Setup">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="8" cy="4" rx="6" ry="2.5"/>
+          <path d="M2 4v3c0 1.38 2.69 2.5 6 2.5s6-1.12 6-2.5V4"/>
+          <path d="M2 7v3c0 1.38 2.69 2.5 6 2.5s6-1.12 6-2.5V7"/>
+          <path d="M2 10v2c0 1.38 2.69 2.5 6 2.5s6-1.12 6-2.5v-2"/>
+        </svg>
+        DB Setup
+      </a>
+    </div>
+    <div class="sidebar-body">
+      <!-- Search -->
+      <div class="search-wrapper">
+        <svg class="search-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="6.5" cy="6.5" r="4.5"/>
+          <path d="M10.5 10.5L14 14" stroke-linecap="round"/>
+        </svg>
+        <input type="search" class="search-box" id="search" placeholder="Search exercises…" autocomplete="off" />
+        <button class="search-clear" id="search-clear" aria-label="Clear search">×</button>
+      </div>
+
+      <!-- Category filter -->
+      <div class="filter-section">
+        <div class="filter-summary">Category</div>
+        <div class="filter-options" id="category-chips"></div>
+      </div>
+
+      <!-- Equipment filter -->
+      <div class="filter-section">
+        <div class="filter-summary">Equipment</div>
+        <div class="filter-options" id="equipment-chips"></div>
+      </div>
+
+      <!-- Target filter -->
+      <div class="filter-section">
+        <div class="filter-summary">Target Muscle</div>
+        <div class="filter-options" id="target-chips"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    <div class="results-bar">
+      <div class="active-filters" id="active-filters"></div>
+      <span class="results-count" id="results-count"></span>
+    </div>
+    <div class="grid-wrapper">
+      <div class="exercise-grid" id="exercise-grid"></div>
+      <div class="load-sentinel" id="load-sentinel">
+        <div class="load-spinner" id="load-spinner"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Gimmy Chat -->
+<button class="gimmy-fab" id="gimmy-fab" aria-label="Abrir chat con Gimmy" aria-expanded="false">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+  </svg>
+</button>
+
+<div class="gimmy-panel" id="gimmy-panel" role="dialog" aria-modal="false" aria-label="Chat con Gimmy">
+  <div class="gimmy-header">
+    <div class="gimmy-avatar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+      </svg>
+    </div>
+    <div class="gimmy-name">
+      <div class="gimmy-title">Gimmy</div>
+      <div class="gimmy-subtitle">Tu asistente de entrenamiento GMY</div>
+    </div>
+    <button class="gimmy-header-close" id="gimmy-close" aria-label="Cerrar">&#x2715;</button>
+  </div>
+  <div class="gimmy-log" id="gimmy-log">
+    <div class="gmsg gmsg-sys">&#x00a1;Hola! Soy Gimmy. Pru&#xe9;game: "Dame 5 ejercicios de b&#xed;ceps con mancuernas"</div>
+  </div>
+  <form class="gimmy-form" id="gimmy-form" autocomplete="off">
+    <input class="gimmy-input" id="gimmy-input" type="text" placeholder="Pregunta a Gimmy&#x2026;" aria-label="Mensaje para Gimmy" />
+    <button class="gimmy-send" id="gimmy-send" type="submit" aria-label="Enviar" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </form>
+</div>
+
+<!-- DB Setup Overlay -->
+<div class="db-overlay" id="db-overlay" role="dialog" aria-modal="true" aria-labelledby="db-setup-title">
+  <div class="db-panel" id="db-panel">
+    <div class="db-panel-header">
+      <div>
+        <h2 class="db-panel-title" id="db-setup-title">Database Setup</h2>
+        <p class="db-panel-subtitle">Import 1,324 exercises into your database in 3 steps.</p>
+      </div>
+      <button class="db-panel-close" id="db-setup-close" aria-label="Close">✕</button>
+    </div>
+
+    <!-- DB Tabs -->
+    <div class="db-tabs" role="tablist">
+      <button class="db-tab active" data-db="mssql" role="tab">SQL Server</button>
+      <button class="db-tab" data-db="postgresql" role="tab">PostgreSQL</button>
+      <button class="db-tab" data-db="mysql" role="tab">MySQL</button>
+      <button class="db-tab" data-db="sqlite" role="tab">SQLite</button>
+    </div>
+
+    <div class="db-steps-wrap">
+      <!-- Step 1 -->
+      <div class="db-step">
+        <div class="db-step-num">1</div>
+        <div class="db-step-body">
+          <h3 class="db-step-title">Create Table</h3>
+          <p class="db-step-desc">Run this in your database client (SSMS, DBeaver, pgAdmin, etc.):</p>
+          <div class="code-block">
+            <button class="copy-btn" id="copy-create-btn">Copy</button>
+            <pre class="code-pre" id="create-table-sql"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="db-step">
+        <div class="db-step-num">2</div>
+        <div class="db-step-body">
+          <h3 class="db-step-title">Import Data</h3>
+          <p class="db-step-desc">Generate a <code>.sql</code> file with all 1,324 INSERT statements — runs in any DB client. The file is built entirely in your browser, nothing is uploaded.</p>
+          <button class="generate-btn" id="generate-sql-btn">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+              <path d="M8 2v8M5 7l3 3 3-3"/><path d="M2 12h12"/>
+            </svg>
+            Generate INSERT SQL
+          </button>
+          <span class="generate-status" id="generate-status"></span>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="db-step">
+        <div class="db-step-num">3</div>
+        <div class="db-step-body">
+          <h3 class="db-step-title">Media Files</h3>
+          <p class="db-step-desc">Copy the <code>images/</code> and <code>videos/</code> folders to your web server root (or a CDN). The <code>image</code> and <code>gif_url</code> columns store relative paths — prepend your base URL in your app if needed.</p>
+          <div class="code-block media-layout-block">
+            <pre class="code-pre">your-server.com/
+├── images/   ← 1,324 JPG thumbnails
+└── videos/   ← 1,324 GIF animations</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-panel" id="modal-panel">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modal-title"></h2>
+      <button class="modal-close" id="modal-close" aria-label="Close">✕</button>
+    </div>
+    <div class="modal-media">
+      <img class="modal-gif" id="modal-gif" alt="" />
+    </div>
+    <div class="modal-meta" id="modal-meta"></div>
+    <div class="modal-muscles" id="modal-muscles"></div>
+    <div class="modal-instructions" id="modal-instructions"></div>
+  </div>
+</div>
+
+<script>
+  // ── API Configuration ────────────────────────────────────
+  const GMY_API_BASE_URL = 'https://qjtttvvlci.execute-api.us-east-1.amazonaws.com/prod';
+
+  // ── Exercise Service ─────────────────────────────────────
+  const exerciseService = {
+    async getExercises(filters) {
+      const params = new URLSearchParams();
+      if (filters.q)            params.set('q', filters.q);
+      if (filters.category)     params.set('category', filters.category);
+      if (filters.body_part)    params.set('body_part', filters.body_part);
+      if (filters.equipment)    params.set('equipment', filters.equipment);
+      if (filters.target)       params.set('target', filters.target);
+      if (filters.muscle_group) params.set('muscle_group', filters.muscle_group);
+      params.set('lang',  filters.lang  || 'es');
+      params.set('page',  filters.page  || 1);
+      params.set('limit', filters.limit || 20);
+      const res = await fetch(`${GMY_API_BASE_URL}/exercises?${params}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    },
+    async getExerciseById(id, lang) {
+      const res = await fetch(`${GMY_API_BASE_URL}/exercises/${id}?lang=${lang || 'es'}`);
+      if (res.status === 404) throw Object.assign(new Error('Exercise not found'), { code: 'NOT_FOUND' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      return json.data;
+    },
+    async getCatalogs() {
+      const res = await fetch(`${GMY_API_BASE_URL}/catalogs`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      return json.data;
+    },
+  };
+
+  // ── Gimmy Service ────────────────────────────────────────
+  const gimmyService = {
+    sessionId: crypto.randomUUID(),
+    async *chat(message) {
+      const res = await fetch(`${GMY_API_BASE_URL}/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message, sessionId: gimmyService.sessionId }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const parts = buf.split('\n');
+        buf = parts.pop();
+        for (const part of parts) {
+          const trimmed = part.trim();
+          if (!trimmed) continue;
+          try { yield JSON.parse(trimmed); } catch (_e) { /* skip malformed */ }
+        }
+      }
+      if (buf.trim()) { try { yield JSON.parse(buf.trim()); } catch (_e) { /* skip */ } }
+    },
+  };
+
+  // ── State ──────────────────────────────────────────
+  const state = {
+    exercises: [],
+    meta:      null,
+    isLoading: false,
+    search: '',
+    filters: {
+      category: new Set(),
+      equipment: new Set(),
+      target: new Set(),
+    },
+    page: 1,
+    pageSize: 20,
+  };
+
+
+  // Equipment items to show initially (rest behind "show more")
+  const EQUIP_INITIAL = 10;
+
+  // ── DOM Refs ───────────────────────────────────────
+  const gridEl        = document.getElementById('exercise-grid');
+  const sentinelEl    = document.getElementById('load-sentinel');
+  const spinnerEl     = document.getElementById('load-spinner');
+  const countEl       = document.getElementById('results-count');
+  const activeFilEl   = document.getElementById('active-filters');
+  const searchEl      = document.getElementById('search');
+  const searchClearEl = document.getElementById('search-clear');
+  const modalOverlay  = document.getElementById('modal-overlay');
+  const modalTitle    = document.getElementById('modal-title');
+  const modalGif      = document.getElementById('modal-gif');
+  const modalMeta     = document.getElementById('modal-meta');
+  const modalMuscles  = document.getElementById('modal-muscles');
+  const modalInstr    = document.getElementById('modal-instructions');
+  const modalClose    = document.getElementById('modal-close');
+
+  // ── Utility ────────────────────────────────────────
+  function debounce(fn, ms) {
+    let t;
+    return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+  }
+
+  function capitalize(str) {
+    return str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
+  }
+
+  function uniqueSorted(arr) {
+    return [...new Set(arr)].sort();
+  }
+
+  // ── Data Loading ───────────────────────────────────
+  function init() {
+    renderSkeletons(12);
+    wireEvents();
+    loadCatalogs().then(() => loadExercises());
+  }
+
+  async function loadCatalogs() {
+    try {
+      const catalogs = await exerciseService.getCatalogs();
+      renderChips('category-chips',  catalogs.categories  || [], 'category');
+      renderChips('equipment-chips', catalogs.equipment   || [], 'equipment');
+      renderChips('target-chips',    catalogs.targets     || [], 'target');
+    } catch (err) {
+      console.error('Failed to load catalogs:', err);
+    }
+  }
+
+  // ── Build Filter Chips ─────────────────────────────
+  // Filter values come from /catalogs via loadCatalogs().
+
+  function renderChips(containerId, values, filterKey, initialLimit = null) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+
+    const toShow = initialLimit ? values.slice(0, initialLimit) : values;
+    const rest   = initialLimit ? values.slice(initialLimit) : [];
+
+    toShow.forEach(val => {
+      container.appendChild(makeChip(val, filterKey));
+    });
+
+    if (rest.length > 0) {
+      // Hidden chips
+      const hiddenWrap = document.createElement('div');
+      hiddenWrap.style.cssText = 'display:none;flex-wrap:wrap;gap:5px;width:100%;';
+      rest.forEach(val => hiddenWrap.appendChild(makeChip(val, filterKey)));
+      container.appendChild(hiddenWrap);
+
+      // Show more button
+      const moreBtn = document.createElement('button');
+      moreBtn.className = 'chip filter-show-more';
+      moreBtn.textContent = `+${rest.length} more`;
+      moreBtn.addEventListener('click', () => {
+        hiddenWrap.style.display = 'flex';
+        moreBtn.remove();
+      });
+      container.appendChild(moreBtn);
+    }
+  }
+
+  function makeChip(value, filterKey) {
+    const btn = document.createElement('button');
+    btn.className = 'chip';
+    btn.textContent = value;
+    btn.dataset.filter = filterKey;
+    btn.dataset.value  = value;
+    return btn;
+  }
+
+  // ── Filter Logic ───────────────────────────────────
+  function toggleFilter(key, value) {
+    const set = state.filters[key];
+    if (set.has(value)) set.delete(value);
+    else set.add(value);
+  }
+
+  function applyFilters() {
+    state.page = 1;
+    state.meta = null;
+    loadExercises();
+  }
+
+  async function loadExercises() {
+    if (state.isLoading) return;
+    state.isLoading = true;
+    renderSkeletons(12);
+    countEl.textContent = '';
+    updateActiveBadges();
+    try {
+      const cat  = state.filters.category.size  === 1 ? [...state.filters.category][0]  : undefined;
+      const equip= state.filters.equipment.size === 1 ? [...state.filters.equipment][0] : undefined;
+      const tgt  = state.filters.target.size    === 1 ? [...state.filters.target][0]    : undefined;
+      const result = await exerciseService.getExercises({
+        q:         state.search || undefined,
+        category:  cat,
+        equipment: equip,
+        target:    tgt,
+        page:      state.page,
+        limit:     state.pageSize,
+      });
+      state.exercises = result.data || [];
+      state.meta      = result.meta || { total: 0, page: 1, limit: state.pageSize, totalPages: 0 };
+      renderGrid();
+      updateResultsBar();
+    } catch (err) {
+      gridEl.innerHTML = '';
+      const errEl = document.createElement('div');
+      errEl.className = 'empty-state';
+      errEl.innerHTML = '<p style="font-size:22px">⚠️</p><p>No se pudo conectar con el servidor.</p><p style="font-size:12px;margin-top:4px;color:#a1a1aa">Intenta de nuevo en unos momentos.</p>';
+      gridEl.appendChild(errEl);
+      spinnerEl.classList.remove('visible');
+      console.error('loadExercises error:', err);
+    } finally {
+      state.isLoading = false;
+    }
+  }
+
+  // ── Rendering ──────────────────────────────────────
+  // ── Rendering ──────────────────────────────────────
+  function renderGrid() {
+    gridEl.innerHTML = '';
+    const exercises = state.exercises;
+
+    if (exercises.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.innerHTML = '<p>🔍</p><p>No se encontraron ejercicios</p>';
+      gridEl.appendChild(empty);
+      spinnerEl.classList.remove('visible');
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    exercises.forEach(ex => frag.appendChild(createCard(ex)));
+    gridEl.appendChild(frag);
+
+    const hasMore = state.meta && state.page < state.meta.totalPages;
+    spinnerEl.classList.toggle('visible', Boolean(hasMore));
+  }
+
+  async function appendNextPage() {
+    if (state.isLoading) return;
+    if (!state.meta || state.page >= state.meta.totalPages) return;
+    state.isLoading = true;
+    state.page++;
+    try {
+      const cat  = state.filters.category.size  === 1 ? [...state.filters.category][0]  : undefined;
+      const equip= state.filters.equipment.size === 1 ? [...state.filters.equipment][0] : undefined;
+      const tgt  = state.filters.target.size    === 1 ? [...state.filters.target][0]    : undefined;
+      const result = await exerciseService.getExercises({
+        q:         state.search || undefined,
+        category:  cat,
+        equipment: equip,
+        target:    tgt,
+        page:      state.page,
+        limit:     state.pageSize,
+      });
+      const newExercises = result.data || [];
+      state.exercises = state.exercises.concat(newExercises);
+      state.meta = result.meta;
+      const frag = document.createDocumentFragment();
+      newExercises.forEach(ex => frag.appendChild(createCard(ex)));
+      gridEl.appendChild(frag);
+      const hasMore = state.page < state.meta.totalPages;
+      spinnerEl.classList.toggle('visible', Boolean(hasMore));
+    } catch (err) {
+      console.error('appendNextPage error:', err);
+      spinnerEl.classList.remove('visible');
+    } finally {
+      state.isLoading = false;
+    }
+  }
+
+  function createCard(ex) {
+    const article = document.createElement('article');
+    article.className = 'exercise-card';
+    article.dataset.id = ex.id;
+
+    // Media
+    const media = document.createElement('div');
+    media.className = 'card-media';
+
+    const thumb = document.createElement('img');
+    thumb.className = 'card-thumb';
+    thumb.src = ex.image;
+    thumb.alt = ex.name;
+    thumb.loading = 'lazy';
+
+    const gif = document.createElement('img');
+    gif.className = 'card-gif';
+    gif.dataset.src = ex.gif_url;
+    gif.alt = '';
+
+    media.appendChild(thumb);
+    media.appendChild(gif);
+
+    // Body
+    const body = document.createElement('div');
+    body.className = 'card-body';
+
+    const name = document.createElement('h3');
+    name.className = 'card-name';
+    name.textContent = ex.name;
+
+    const tags = document.createElement('div');
+    tags.className = 'card-tags';
+
+    const catTag = document.createElement('span');
+    catTag.className = 'tag tag-cat';
+    catTag.textContent = ex.category;
+
+    const equipTag = document.createElement('span');
+    equipTag.className = 'tag tag-equip';
+    equipTag.textContent = ex.equipment;
+
+    tags.appendChild(catTag);
+    tags.appendChild(equipTag);
+    body.appendChild(name);
+    body.appendChild(tags);
+    article.appendChild(media);
+    article.appendChild(body);
+
+    return article;
+  }
+
+  function renderSkeletons(count) {
+    gridEl.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < count; i++) {
+      const card = document.createElement('div');
+      card.className = 'skeleton-card';
+      card.innerHTML = `
+        <div class="skeleton-media"></div>
+        <div class="skeleton-body">
+          <div class="skeleton-line"></div>
+          <div class="skeleton-line short"></div>
+        </div>`;
+      frag.appendChild(card);
+    }
+    gridEl.appendChild(frag);
+  }
+
+  // ── Results Bar ────────────────────────────────────
+  function updateResultsBar() {
+    const meta = state.meta;
+    if (!meta) { countEl.textContent = ''; return; }
+    const hasActive = state.filters.category.size + state.filters.equipment.size + state.filters.target.size > 0 || state.search;
+    countEl.textContent = hasActive
+      ? `${meta.total.toLocaleString()} exercises found`
+      : `${meta.total.toLocaleString()} exercises`;
+  }
+
+  function updateActiveBadges() {
+    activeFilEl.innerHTML = '';
+    const { category, equipment, target } = state.filters;
+    let hasAny = false;
+
+    const addBadges = (set, key) => {
+      set.forEach(val => {
+        hasAny = true;
+        const badge = document.createElement('span');
+        badge.className = 'active-badge';
+        badge.innerHTML = `${val}<button class="active-badge-remove" data-filter="${key}" data-value="${val}" aria-label="Remove ${val}">×</button>`;
+        activeFilEl.appendChild(badge);
+      });
+    };
+
+    addBadges(category,  'category');
+    addBadges(equipment, 'equipment');
+    addBadges(target,    'target');
+
+    if (hasAny) {
+      const clearAll = document.createElement('button');
+      clearAll.className = 'clear-all';
+      clearAll.textContent = 'Clear all';
+      clearAll.addEventListener('click', clearAllFilters);
+      activeFilEl.appendChild(clearAll);
+    }
+  }
+
+  function clearAllFilters() {
+    state.filters.category.clear();
+    state.filters.equipment.clear();
+    state.filters.target.clear();
+    state.search = '';
+    searchEl.value = '';
+    searchClearEl.classList.remove('visible');
+
+    // Deactivate all chips
+    document.querySelectorAll('.chip.active').forEach(c => c.classList.remove('active'));
+    applyFilters();
+  }
+
+  // ── Modal ──────────────────────────────────────────
+  async function openModal(id) {
+    modalOverlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    modalTitle.textContent = '…';
+    modalGif.src = '';
+    modalGif.style.display = 'none';
+    modalMeta.innerHTML = '';
+    modalMuscles.innerHTML = '';
+    modalInstr.innerHTML = '';
+    modalClose.focus();
+
+    let ex;
+    try {
+      ex = await exerciseService.getExerciseById(id);
+    } catch (err) {
+      modalTitle.textContent = 'Error al cargar';
+      const errMsg = document.createElement('p');
+      errMsg.style.cssText = 'color:#c0394b;font-size:13px;padding:12px 0';
+      errMsg.textContent = 'No se pudo cargar el ejercicio. Intenta de nuevo.';
+      modalMeta.appendChild(errMsg);
+      return;
+    }
+
+    modalTitle.textContent = ex.name;
+    // gif_url is a future CDN reference - not yet available
+    modalGif.src = '';
+    modalGif.alt = ex.name;
+    modalGif.style.display = 'none';
+
+    // Meta chips
+    modalMeta.innerHTML = '';
+    const metaItems = [
+      { label: 'Body Part', value: ex.body_part || ex.category },
+      { label: 'Equipment', value: ex.equipment },
+      { label: 'Target',    value: ex.target },
+    ];
+    metaItems.forEach(({ label, value }) => {
+      const chip = document.createElement('div');
+      chip.className = 'meta-chip';
+      chip.innerHTML = `<span class="meta-chip-label">${label}</span><span class="meta-chip-value">${value}</span>`;
+      modalMeta.appendChild(chip);
+    });
+
+    // Muscles
+    modalMuscles.innerHTML = '';
+    const primaryMuscles = ex.target ? [ex.target] : [];
+    const secondaryRaw = ex.secondary_muscles || (ex.muscle_group ? [ex.muscle_group] : []);
+    const secondaryMuscles = secondaryRaw.filter(m => m !== ex.target);
+
+    const musclesHeader = document.createElement('div');
+    musclesHeader.className = 'modal-muscles-label';
+    musclesHeader.textContent = 'Muscles';
+    modalMuscles.appendChild(musclesHeader);
+
+    const musclesGrid = document.createElement('div');
+    musclesGrid.className = 'muscles-grid';
+
+    const makeMuscleGroup = (title, names, isPrimary) => {
+      const group = document.createElement('div');
+      group.className = 'muscles-group';
+      const lbl = document.createElement('div');
+      lbl.className = 'muscles-group-label';
+      lbl.textContent = title;
+      const row = document.createElement('div');
+      row.className = 'muscle-tags';
+      names.forEach(name => {
+        const t = document.createElement('span');
+        t.className = 'muscle-tag' + (isPrimary ? ' primary' : '');
+        t.textContent = name;
+        row.appendChild(t);
+      });
+      group.appendChild(lbl);
+      group.appendChild(row);
+      return group;
+    };
+
+    if (primaryMuscles.length > 0)   musclesGrid.appendChild(makeMuscleGroup('Primary', primaryMuscles, true));
+    if (secondaryMuscles.length > 0)  musclesGrid.appendChild(makeMuscleGroup('Secondary', secondaryMuscles, false));
+    if (primaryMuscles.length > 0 || secondaryMuscles.length > 0) modalMuscles.appendChild(musclesGrid);
+
+    // Instructions — format is always keyed by language code
+    modalInstr.innerHTML = '';
+    const LANG_LABELS = { en: 'English', es: 'Español', it: 'Italiano', tr: 'Türkçe', ru: 'Русский', zh: '简体中文', hi: 'हिन्दी', pl: 'Polski', ko: '한국어', fr: 'Français' };
+    const langs = ['en', 'es', 'it', 'tr', 'ru', 'zh', 'hi', 'pl', 'ko', 'fr']
+      .map(code => ({ code, steps: ex.instruction_steps?.[code] ?? [] }))
+      .filter(l => l.steps.length > 0);
+
+    if (langs.length > 0) {
+      const instrLabel = document.createElement('span');
+      instrLabel.className = 'modal-instructions-label';
+      instrLabel.textContent = 'Instructions';
+      modalInstr.appendChild(instrLabel);
+
+      const list = document.createElement('ol');
+      list.className = 'instructions-list';
+
+      function renderSteps(steps) {
+        list.innerHTML = '';
+        steps.forEach((step, i) => {
+          const li = document.createElement('li');
+          li.className = 'instruction-step';
+          li.innerHTML = `<span class="step-num">${i + 1}</span><span class="step-text">${step}</span>`;
+          list.appendChild(li);
+        });
+      }
+
+      if (langs.length > 1) {
+        const tabs = document.createElement('div');
+        tabs.className = 'lang-tabs';
+        const tabButtons = langs.map((l, i) => {
+          const btn = document.createElement('button');
+          btn.className = 'lang-tab' + (i === 0 ? ' active' : '');
+          btn.textContent = LANG_LABELS[l.code] ?? l.code;
+          tabs.appendChild(btn);
+          return btn;
+        });
+        modalInstr.appendChild(tabs);
+
+        tabButtons.forEach((btn, i) => {
+          btn.addEventListener('click', () => {
+            tabButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderSteps(langs[i].steps);
+          });
+        });
+      }
+
+      renderSteps(langs[0].steps);
+      modalInstr.appendChild(list);
+    }
+
+  }
+
+  function closeModal() {
+    modalOverlay.classList.remove('open');
+    document.body.style.overflow = '';
+    modalGif.src = '';
+  }
+
+  // ── Events ─────────────────────────────────────────
+  function wireEvents() {
+    // Search
+    searchEl.addEventListener('input', debounce(() => {
+      state.search = searchEl.value;
+      searchClearEl.classList.toggle('visible', state.search.length > 0);
+      applyFilters();
+    }, 250));
+
+    searchClearEl.addEventListener('click', () => {
+      searchEl.value = '';
+      state.search = '';
+      searchClearEl.classList.remove('visible');
+      applyFilters();
+    });
+
+    // Filter chips (delegated)
+    document.querySelector('.sidebar-body').addEventListener('click', e => {
+      const chip = e.target.closest('[data-filter]');
+      if (!chip || chip.classList.contains('filter-show-more')) return;
+      const { filter, value } = chip.dataset;
+      toggleFilter(filter, value);
+      chip.classList.toggle('active');
+      applyFilters();
+    });
+
+    // Remove active badge
+    activeFilEl.addEventListener('click', e => {
+      const btn = e.target.closest('.active-badge-remove');
+      if (!btn) return;
+      const { filter, value } = btn.dataset;
+      state.filters[filter].delete(value);
+      // Deactivate corresponding chip
+      const chip = document.querySelector(`.chip[data-filter="${filter}"][data-value="${value}"]`);
+      if (chip) chip.classList.remove('active');
+      applyFilters();
+    });
+
+    // Card hover → load GIF
+    gridEl.addEventListener('mouseover', e => {
+      const card = e.target.closest('.exercise-card');
+      if (!card) return;
+      const gif = card.querySelector('.card-gif');
+      if (gif && gif.dataset.src && !gif.src) {
+        gif.src = gif.dataset.src;
+      }
+    });
+
+    // Card click → modal
+    gridEl.addEventListener('click', e => {
+      const card = e.target.closest('.exercise-card');
+      if (card) openModal(card.dataset.id);
+    });
+
+    // Modal close
+    modalClose.addEventListener('click', closeModal);
+    modalOverlay.addEventListener('click', e => {
+      if (e.target === modalOverlay) closeModal();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // Infinite scroll
+    const observer = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting && spinnerEl.classList.contains('visible')) {
+        appendNextPage();
+      }
+    }, { rootMargin: '200px' });
+    observer.observe(sentinelEl);
+
+    // ── Gimmy Chat ────────────────────────────────────────
+    const gimFab   = document.getElementById('gimmy-fab');
+    const gimPanel = document.getElementById('gimmy-panel');
+    const gimClose = document.getElementById('gimmy-close');
+    const gimLog   = document.getElementById('gimmy-log');
+    const gimForm  = document.getElementById('gimmy-form');
+    const gimInput = document.getElementById('gimmy-input');
+    const gimSend  = document.getElementById('gimmy-send');
+
+    function openGimmy() {
+      gimPanel.classList.add('open');
+      gimFab.setAttribute('aria-expanded', 'true');
+      gimInput.focus();
+    }
+    function closeGimmy() {
+      gimPanel.classList.remove('open');
+      gimFab.setAttribute('aria-expanded', 'false');
+    }
+
+    gimFab.addEventListener('click', () =>
+      gimPanel.classList.contains('open') ? closeGimmy() : openGimmy()
+    );
+    gimClose.addEventListener('click', closeGimmy);
+
+    gimInput.addEventListener('input', () => {
+      gimSend.disabled = gimInput.value.trim().length === 0;
+    });
+
+    gimForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const text = gimInput.value.trim();
+      if (!text || state.gimmySending) return;
+      state.gimmySending = true;
+
+      gimInput.value = '';
+      gimSend.disabled = true;
+
+      const userMsg = document.createElement('div');
+      userMsg.className = 'gmsg gmsg-user';
+      userMsg.textContent = text;
+      gimLog.appendChild(userMsg);
+      gimLog.scrollTop = gimLog.scrollHeight;
+
+      const agentMsg = document.createElement('div');
+      agentMsg.className = 'gmsg gmsg-agent';
+      agentMsg.textContent = '';
+      gimLog.appendChild(agentMsg);
+      gimLog.scrollTop = gimLog.scrollHeight;
+
+      let toolEl = null;
+
+      try {
+        for await (const event of gimmyService.chat(text)) {
+          if (event.type === 'token') {
+            agentMsg.textContent += event.text;
+            gimLog.scrollTop = gimLog.scrollHeight;
+          } else if (event.type === 'tool') {
+            if (!toolEl) {
+              toolEl = document.createElement('div');
+              toolEl.className = 'gmsg gmsg-tool';
+              gimLog.insertBefore(toolEl, agentMsg);
+            }
+            const TOOL_LABELS = {
+              search_exercises:    'Consultando ejercicios…',
+              get_exercise:        'Obteniendo detalle…',
+              explain_gmy_feature: 'Consultando funciones GMY…',
+            };
+            toolEl.textContent = TOOL_LABELS[event.name] || `${event.name}…`;
+            gimLog.scrollTop = gimLog.scrollHeight;
+          } else if (event.type === 'error') {
+            if (agentMsg.textContent === '') {
+              agentMsg.className = 'gmsg gmsg-error';
+              agentMsg.textContent = 'Hubo un problema al responder. Intenta de nuevo.';
+            }
+          } else if (event.type === 'done') {
+            if (toolEl) toolEl.remove();
+            if (agentMsg.textContent === '') agentMsg.textContent = '…';
+          }
+        }
+      } catch (err) {
+        if (agentMsg.textContent === '') {
+          agentMsg.className = 'gmsg gmsg-error';
+          agentMsg.textContent = err.message && err.message.includes('HTTP')
+            ? 'El servicio no está disponible. Intenta más tarde.'
+            : 'No se pudo conectar con Gimmy.';
+        }
+      } finally {
+        state.gimmySending = false;
+        gimSend.disabled = gimInput.value.trim().length === 0;
+        gimLog.scrollTop = gimLog.scrollHeight;
+      }
+    });
+
+  }
+
+
+  // ── Boot ───────────────────────────────────────────
+  init();
+
+  // ══════════════════════════════════════════════════
+  // ── DB Setup ───────────────────────────────────────
+  // ══════════════════════════════════════════════════
+
+  const DB_SQL = {
+    mssql: `CREATE TABLE exercises (
+  id                NVARCHAR(10)  PRIMARY KEY,
+  name              NVARCHAR(255) NOT NULL,
+  category          NVARCHAR(100),
+  body_part         NVARCHAR(100),
+  equipment         NVARCHAR(100),
+  instructions_en   NVARCHAR(MAX),
+  instructions_es   NVARCHAR(MAX),
+  instructions_it   NVARCHAR(MAX),
+  instructions_tr   NVARCHAR(MAX),
+  instructions_ru   NVARCHAR(MAX),
+  instructions_zh   NVARCHAR(MAX),
+  instructions_hi   NVARCHAR(MAX),
+  instructions_pl   NVARCHAR(MAX),
+  instructions_ko   NVARCHAR(MAX),
+  muscle_group      NVARCHAR(100),
+  secondary_muscles NVARCHAR(MAX),  -- JSON array stored as string
+  target            NVARCHAR(100),
+  image             NVARCHAR(500),
+  gif_url           NVARCHAR(500),
+  created_at        DATETIME2
+);`,
+    postgresql: `CREATE TABLE exercises (
+  id                VARCHAR(10)  PRIMARY KEY,
+  name              VARCHAR(255) NOT NULL,
+  category          VARCHAR(100),
+  body_part         VARCHAR(100),
+  equipment         VARCHAR(100),
+  instructions_en   TEXT,
+  instructions_es   TEXT,
+  instructions_it   TEXT,
+  instructions_tr   TEXT,
+  instructions_ru   TEXT,
+  instructions_zh   TEXT,
+  instructions_hi   TEXT,
+  instructions_pl   TEXT,
+  instructions_ko   TEXT,
+  muscle_group      VARCHAR(100),
+  secondary_muscles JSONB,
+  target            VARCHAR(100),
+  image             VARCHAR(500),
+  gif_url           VARCHAR(500),
+  created_at        TIMESTAMPTZ
+);`,
+    mysql: `CREATE TABLE exercises (
+  id                VARCHAR(10)  PRIMARY KEY,
+  name              VARCHAR(255) NOT NULL,
+  category          VARCHAR(100),
+  body_part         VARCHAR(100),
+  equipment         VARCHAR(100),
+  instructions_en   TEXT,
+  instructions_es   TEXT,
+  instructions_it   TEXT,
+  instructions_tr   TEXT,
+  instructions_ru   TEXT,
+  instructions_zh   TEXT,
+  instructions_hi   TEXT,
+  instructions_pl   TEXT,
+  instructions_ko   TEXT,
+  muscle_group      VARCHAR(100),
+  secondary_muscles JSON,
+  target            VARCHAR(100),
+  image             VARCHAR(500),
+  gif_url           VARCHAR(500),
+  created_at        DATETIME
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;`,
+    sqlite: `CREATE TABLE exercises (
+  id                TEXT PRIMARY KEY,
+  name              TEXT NOT NULL,
+  category          TEXT,
+  body_part         TEXT,
+  equipment         TEXT,
+  instructions_en   TEXT,
+  instructions_es   TEXT,
+  instructions_it   TEXT,
+  instructions_tr   TEXT,
+  instructions_ru   TEXT,
+  instructions_zh   TEXT,
+  instructions_hi   TEXT,
+  instructions_pl   TEXT,
+  instructions_ko   TEXT,
+  muscle_group      TEXT,
+  secondary_muscles TEXT,  -- JSON array stored as string
+  target            TEXT,
+  image             TEXT,
+  gif_url           TEXT,
+  created_at        TEXT
+);`
+  };
+
+  let currentDb = 'mssql';
+
+  const dbOverlay      = document.getElementById('db-overlay');
+  const dbOpenBtn      = document.getElementById('db-setup-open');
+  const dbCloseBtn     = document.getElementById('db-setup-close');
+  const dbTabs         = document.querySelectorAll('.db-tab');
+  const createSqlEl    = document.getElementById('create-table-sql');
+  const copyCreateBtn  = document.getElementById('copy-create-btn');
+  const generateBtn    = document.getElementById('generate-sql-btn');
+  const generateStatus = document.getElementById('generate-status');
+
+  function openDbSetup() {
+    dbOverlay.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    switchDbTab(currentDb);
+  }
+
+  function closeDbSetup() {
+    dbOverlay.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  function switchDbTab(db) {
+    currentDb = db;
+    dbTabs.forEach(t => t.classList.toggle('active', t.dataset.db === db));
+    createSqlEl.textContent = DB_SQL[db];
+  }
+
+  function copyToClipboard(text, btn) {
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  function escStr(val, db) {
+    if (val === null || val === undefined) return 'NULL';
+    const s = String(val).replace(/'/g, "''");
+    return db === 'mssql' ? `N'${s}'` : `'${s}'`;
+  }
+
+  function buildInserts(exercises, db) {
+    const lines = [];
+    const header = db === 'mssql' ? 'BEGIN TRANSACTION;\nGO\n' : 'BEGIN;\n';
+    const footer = db === 'mssql' ? '\nCOMMIT;\nGO' : '\nCOMMIT;';
+    lines.push(header);
+
+    exercises.forEach((ex, i) => {
+      const muscles = JSON.stringify(Array.isArray(ex.secondary_muscles) ? ex.secondary_muscles : []);
+      const instrEn = ex.instructions && ex.instructions.en
+        ? ex.instructions.en
+        : (Array.isArray(ex.instruction_steps) ? ex.instruction_steps.join(' ') : (ex.instructions || ''));
+      const instrEs = ex.instructions && ex.instructions.es ? ex.instructions.es : '';
+      const instrIt = ex.instructions && ex.instructions.it ? ex.instructions.it : '';
+      const instrTr = ex.instructions && ex.instructions.tr ? ex.instructions.tr : '';
+      const instrRu = ex.instructions && ex.instructions.ru ? ex.instructions.ru : '';
+      const instrZh = ex.instructions && ex.instructions.zh ? ex.instructions.zh : '';
+      const instrHi = ex.instructions && ex.instructions.hi ? ex.instructions.hi : '';
+      const instrPl = ex.instructions && ex.instructions.pl ? ex.instructions.pl : '';
+      const instrKo = ex.instructions && ex.instructions.ko ? ex.instructions.ko : '';
+
+      const vals = [
+        escStr(ex.id, db),
+        escStr(ex.name, db),
+        escStr(ex.category, db),
+        escStr(ex.body_part, db),
+        escStr(ex.equipment, db),
+        escStr(instrEn, db),
+        escStr(instrEs, db),
+        escStr(instrIt, db),
+        escStr(instrTr, db),
+        escStr(instrRu, db),
+        escStr(instrZh, db),
+        escStr(instrHi, db),
+        escStr(instrPl, db),
+        escStr(instrKo, db),
+        escStr(ex.muscle_group, db),
+        escStr(muscles, db),
+        escStr(ex.target, db),
+        escStr(ex.image, db),
+        escStr(ex.gif_url, db),
+        escStr(ex.created_at, db),
+      ].join(', ');
+
+      lines.push(`INSERT INTO exercises (id, name, category, body_part, equipment, instructions_en, instructions_es, instructions_it, instructions_tr, instructions_ru, instructions_zh, instructions_hi, instructions_pl, instructions_ko, muscle_group, secondary_muscles, target, image, gif_url, created_at) VALUES (${vals});`);
+
+      // Batch commits every 50 rows for MSSQL compatibility
+      if (db === 'mssql' && (i + 1) % 50 === 0 && i + 1 < exercises.length) {
+        lines.push('GO');
+      }
+    });
+
+    lines.push(footer);
+    return lines.join('\n');
+  }
+
+  async function generateInsertSql() {
+    generateBtn.disabled = true;
+    generateStatus.textContent = 'Fetching exercises from API…';
+    try {
+      const allExercises = [];
+      let page = 1;
+      const limit = 50;
+      while (true) {
+        const result = await exerciseService.getExercises({ page, limit, lang: 'en' });
+        allExercises.push(...(result.data || []));
+        if (page >= (result.meta?.totalPages || 1)) break;
+        page++;
+        generateStatus.textContent = `Fetching… ${allExercises.length} / ${result.meta?.total || '?'}`;
+      }
+      generateStatus.textContent = 'Generating SQL…';
+      await new Promise(r => setTimeout(r, 10));
+      const sql = buildInserts(allExercises, currentDb);
+      const blob = new Blob([sql], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `exercises_insert_${currentDb}.sql`;
+      a.click();
+      URL.revokeObjectURL(url);
+      generateStatus.textContent = `✓ Downloaded exercises_insert_${currentDb}.sql (${allExercises.length} rows)`;
+    } catch (e) {
+      generateStatus.textContent = 'Error generating file. Check API connection.';
+      console.error(e);
+    } finally {
+      generateBtn.disabled = false;
+    }
+  }
+
+  // Wire DB Setup events
+  dbOpenBtn.addEventListener('click', openDbSetup);
+  dbCloseBtn.addEventListener('click', closeDbSetup);
+  dbOverlay.addEventListener('click', e => { if (e.target === dbOverlay) closeDbSetup(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && dbOverlay.classList.contains('open')) closeDbSetup(); });
+  dbTabs.forEach(tab => tab.addEventListener('click', () => switchDbTab(tab.dataset.db)));
+  copyCreateBtn.addEventListener('click', () => copyToClipboard(DB_SQL[currentDb], copyCreateBtn));
+  generateBtn.addEventListener('click', generateInsertSql);
+</script>
+</body>
+</html>

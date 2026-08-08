@@ -1,0 +1,7 @@
+{
+  "name": "gmy-exercise-api",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "GMY Exercise catalogue REST API — serverless Lambda handler",
+  "main": "src/handler.mjs"
+}

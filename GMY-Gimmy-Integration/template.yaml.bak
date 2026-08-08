@@ -1,0 +1,115 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  GMY / Gimmy — serverless AI agent with streaming responses.
+  The workshop resource names are intentionally preserved to remain compatible
+  with the pre-created execution role.
+
+Parameters:
+  GmyApiBaseUrl:
+    Type: String
+    Default: ""
+    Description: Base URL of the GMY Backend API. Leave empty until Backend is integrated.
+
+Resources:
+
+  # Gimmy agent: Lambda + Bedrock/Strands + DynamoDB conversation memory.
+  AgentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: nube-agent-gimmy
+      Handler: index.handler
+      Runtime: nodejs22.x
+      Architectures: [arm64]
+      MemorySize: 256
+      Timeout: 120
+      CodeUri: src/
+      Environment:
+        Variables:
+          SESSIONS_TABLE: agent-sessions
+          GMY_API_BASE_URL: !Ref GmyApiBaseUrl
+      # Pre-created workshop role. Keep while running in the event account.
+      Role: !Sub "arn:aws:iam::${AWS::AccountId}:role/nube-agent-execution-role"
+
+  # REST API used by the temporary chat and, later, by the real Frontend.
+  Api:
+    Type: AWS::ApiGateway::RestApi
+    Properties:
+      Name: nube-agent-api
+
+  ChatResource:
+    Type: AWS::ApiGateway::Resource
+    Properties:
+      RestApiId: !Ref Api
+      ParentId: !GetAtt Api.RootResourceId
+      PathPart: chat
+
+  # POST /chat — streamed NDJSON response from Gimmy.
+  ChatMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref Api
+      ResourceId: !Ref ChatResource
+      HttpMethod: POST
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        ResponseTransferMode: STREAM
+        TimeoutInMillis: 29000
+        Uri: !Sub arn:aws:apigateway:${AWS::Region}:lambda:path/2021-11-15/functions/${AgentFunction.Arn}/response-streaming-invocations
+
+  # GET / — temporary standalone chat used only for development/testing.
+  # When Frontend integrates Gimmy, it can consume POST /chat directly.
+  RootMethod:
+    Type: AWS::ApiGateway::Method
+    Properties:
+      RestApiId: !Ref Api
+      ResourceId: !GetAtt Api.RootResourceId
+      HttpMethod: GET
+      AuthorizationType: NONE
+      Integration:
+        Type: AWS_PROXY
+        IntegrationHttpMethod: POST
+        ResponseTransferMode: STREAM
+        TimeoutInMillis: 29000
+        Uri: !Sub arn:aws:apigateway:${AWS::Region}:lambda:path/2021-11-15/functions/${AgentFunction.Arn}/response-streaming-invocations
+
+  Deployment:
+    Type: AWS::ApiGateway::Deployment
+    DependsOn: [ChatMethod, RootMethod]
+    Properties:
+      RestApiId: !Ref Api
+
+  AccessLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/apigateway/nube-agent
+      RetentionInDays: 7
+
+  Stage:
+    Type: AWS::ApiGateway::Stage
+    Properties:
+      RestApiId: !Ref Api
+      DeploymentId: !Ref Deployment
+      StageName: prod
+      AccessLogSetting:
+        DestinationArn: !GetAtt AccessLogGroup.Arn
+        Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","requestTime":"$context.requestTime","httpMethod":"$context.httpMethod","routeKey":"$context.resourcePath","status":"$context.status","responseLength":"$context.responseLength"}'
+
+  ApiInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt AgentFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*
+
+Outputs:
+  ChatPage:
+    Description: Temporary standalone Gimmy chat for development and testing
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/prod/"
+
+  ChatEndpoint:
+    Description: Endpoint the real GMY Frontend should consume
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/prod/chat"
